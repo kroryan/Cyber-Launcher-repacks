@@ -12,7 +12,11 @@ function handle(name,fn,mutation=false) { ipcMain.handle(name,async(_,args)=>{
   if(mutation) busy=true;
   try{return {ok:true,value:await fn(args||{})};}catch(e){return {ok:false,error:e.message};}finally{if(mutation)busy=false;}
 }); }
-handle('detect',()=>core.detect());
+handle('detect',async()=>{
+  const found=await core.detect();const base=path.dirname(process.env.PORTABLE_EXECUTABLE_FILE||app.getPath('exe'));
+  for(const folder of [base,path.dirname(base)]){const pack=path.join(folder,'loadout.cpr');if(await core.exists(pack)){found.pack=pack;break;}}
+  return found;
+});
 handle('folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory']});return r.canceled?'':r.filePaths[0];});
 handle('file',async({kind})=>{const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:kind==='archive'?'ZIP archive':'Cyber pack',extensions:kind==='archive'?['zip']:['cpr']}]});return r.canceled?'':r.filePaths[0];});
 handle('scan',({staging,game})=>core.scan(staging,game));
