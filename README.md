@@ -40,7 +40,7 @@ Outputs in `release/`:
 - `Cyber-Launcher-0.1.0-Setup.exe` — installs the application itself, not any modpack.
 - `Cyber-Launcher-0.1.0-linux-x64.tar.gz` — native Linux x64 launcher, suitable for Steam Deck Desktop Mode testing.
 
-Keep the Linux tar.gz next to the Windows portable EXE. When creating a Windows kit, the running portable EXE is reused automatically. When creating a Deck kit, the adjacent Linux runtime is copied automatically. In development or when missing, the builder asks for the matching prebuilt runtime file. **The Windows builder can create either target without running Linux.** CI also builds and tests on Windows and Linux.
+Keep the Linux tar.gz next to the Windows portable EXE. When creating a Windows kit, the running portable EXE is reused automatically. When creating a Deck kit, the adjacent Linux runtime is copied automatically. In development or when missing, the builder asks for the matching prebuilt runtime file. **The Windows builder can create either target without running Linux.** Builds are compiled locally; no GitHub Actions workflow is used.
 
 ## Create a repack later
 
