@@ -1,0 +1,27 @@
+{
+  "name": "cyber-launcher-repacks",
+  "version": "0.1.0",
+  "description": "Vortex-to-standalone Cyberpunk modpack builder and launcher",
+  "main": "src/main.cjs",
+  "author": "kroryan",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "build": "electron-builder --win portable nsis --x64",
+    "smoke": "electron . --smoke",
+    "build:deck": "electron-builder --linux tar.gz --x64"
+  },
+  "dependencies": {"yauzl": "^3.2.0", "yazl": "^3.3.1"},
+  "devDependencies": {"electron": "^42.0.0", "electron-builder": "^26.0.12"},
+  "build": {
+    "appId": "io.kroryan.cyberlauncher",
+    "productName": "Cyber Launcher",
+    "directories": {"output": "release"},
+    "files": ["src/**/*", "assets/**/*", "package.json", "LICENSE", "THIRD_PARTY.md"],
+    "win": {"target": ["portable", "nsis"], "signAndEditExecutable": false},
+    "linux": {"target": ["tar.gz"], "executableName": "cyber-launcher", "artifactName": "Cyber-Launcher-${version}-linux-x64.tar.gz", "category": "Game", "maintainer": "kroryan"},
+    "portable": {"artifactName": "Cyber-Launcher-${version}-portable.exe"},
+    "nsis": {"artifactName": "Cyber-Launcher-${version}-Setup.exe", "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false}
+  }
+}
