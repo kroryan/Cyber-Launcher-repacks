@@ -3,6 +3,7 @@ const path=require('node:path');
 const fs=require('node:fs/promises');
 const {spawn}=require('node:child_process');
 const core=require('./core.cjs');
+const {createKit}=require('./kit.cjs');
 let win, busy=false;
 const smoke=process.argv.includes('--smoke');
 if(!smoke&&!app.requestSingleInstanceLock())app.quit();
@@ -35,8 +36,6 @@ handle('install',async({archive,game,language})=>{const es=language==='es';const
 handle('build',async(args)=>{
   const {output,platforms, ...options}=args;
   if(!Array.isArray(platforms)||!platforms.length||platforms.some(p=>!['windows','deck'].includes(p)))throw Error('Choose a target platform');
-  const slug=String(options.name||'Night-City-Loadout').replace(/[^a-z0-9_-]/gi,'-').slice(0,70)||'Loadout';
-  const kit=path.join(output,slug); if(await core.exists(kit))throw Error('Output folder already exists. Choose another pack name.');
   const templates={};
   // Resolve all runtime templates before creating output, so a missing Deck runtime cannot produce a misleading complete kit.
   for(const platform of platforms) {
@@ -47,13 +46,7 @@ handle('build',async(args)=>{
       if(picked.canceled)return null; templates[platform]=picked.filePaths[0];
     }
   }
-  await fs.mkdir(kit,{recursive:true});
-  try {
-    const manifest=await core.build({...options,output:path.join(kit,'loadout.cpr'),onProgress:progress});
-    for(const [platform,template]of Object.entries(templates)) await fs.copyFile(template,path.join(kit,platform==='windows'?'Cyber-Launcher.exe':'Cyber-Launcher-linux-x64.tar.gz'));
-    await fs.writeFile(path.join(kit,'README.txt'),`CYBER LAUNCHER // ${manifest.name}\n\nWindows: run Cyber-Launcher.exe, select your game and loadout.cpr, then Install.\nSteam Deck: extract Cyber-Launcher-linux-x64.tar.gz in Desktop Mode, run cyber-launcher-repacks (or the included executable), select the Steam Cyberpunk game folder and loadout.cpr. Add the launcher to Steam as a non-Steam game if desired. Launch Cyberpunk with Steam / Proton.\nThe launcher runs natively on Linux; the game and Windows mods use Proton. Dependencies and DLL overrides may require manual configuration. This build has not been hardware-tested on Deck.\n\nEspañol: Windows: abre Cyber-Launcher.exe, selecciona el juego y loadout.cpr y pulsa Instalar. Steam Deck: extrae el tar.gz en modo Escritorio, abre el ejecutable del launcher y selecciona la carpeta del juego y loadout.cpr. Inicia Cyberpunk mediante Steam/Proton.\n\nDo not install on an actively Vortex-managed game. Uninstall the previous pack before replacing it. Keep .cyber-launcher backups until you uninstall.\n`);
-    return {folder:kit,manifest,platforms};
-  }catch(e){await fs.writeFile(path.join(kit,'INCOMPLETE.txt'),e.message);throw e;}
+  return createKit({output,platforms,templates,...options,onProgress:progress});
 },true);
 handle('zip',async({archive,name})=>{
   const dest=await dialog.showSaveDialog(win,{defaultPath:(name||'Local-update')+'.cpr',filters:[{name:'Cyber pack',extensions:['cpr']}]});if(dest.canceled)return null;
