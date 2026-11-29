@@ -4,7 +4,7 @@ An unofficial Cyberpunk 2077 modpack builder and standalone launcher. Build on W
 
 ![Cyber Launcher](assets/preview.png)
 
-## Alpha 0.1.0
+## Alpha 0.1.1
 
 - Auto-detect Vortex's default staging folder, read its game snapshot and deployment manifest for custom staging locations, and inspect Steam library paths. Manual browsing and EN/ES instructions are available for other locations.
 - Scan staged mods read-only, filter and explicitly select mods. Opening the application never selects everything or creates a full repack.
@@ -36,11 +36,11 @@ npm run build:deck
 
 Outputs in `release/`:
 
-- `Cyber-Launcher-0.1.0-portable.exe` — portable builder / installer / launcher.
-- `Cyber-Launcher-0.1.0-Setup.exe` — installs the application itself, not any modpack.
-- `Cyber-Launcher-0.1.0-linux-x64.tar.gz` — native Linux x64 launcher, suitable for Steam Deck Desktop Mode testing.
+- `Cyber-Launcher-0.1.1-portable.exe` — portable builder / installer / launcher.
+- `Cyber-Launcher-0.1.1-Setup.exe` — installs the application itself, not any modpack.
+- `Cyber-Launcher-0.1.1-linux-x64.tar.gz` — native Linux x64 launcher, suitable for Steam Deck Desktop Mode testing.
 
-Keep the Linux tar.gz next to the Windows portable EXE. When creating a Windows kit, the running portable EXE is reused automatically. When creating a Deck kit, the adjacent Linux runtime is copied automatically. In development or when missing, the builder asks for the matching prebuilt runtime file. **The Windows builder can create either target without running Linux.** Builds are compiled locally; no GitHub Actions workflow is used.
+The Windows Setup installer includes both player runtimes under resources/runtimes and the builder selects them automatically. Lean player runtimes do not embed more runtime copies, avoiding recursive growth. When using the standalone portable version, keep its matching Linux tar.gz beside it; a file picker is only a fallback if a runtime is missing. **The Windows builder can create either target without running Linux.** Builds are compiled locally; no GitHub Actions workflow is used.
 
 ## Create a repack later
 
@@ -83,3 +83,4 @@ The payload format uses portable `/` paths, rejects Windows case-colliding paths
 Runtime and packaging reuse maintained open-source libraries: Electron, electron-builder, yazl and yauzl. Vortex and RipperMod Manager were evaluated as references; this alpha does not copy their code. See [THIRD_PARTY.md](THIRD_PARTY.md) for sources, licenses and official artwork credits.
 
 Source: GPL-3.0-only. Cyberpunk artwork is not GPL: it remains CD PROJEKT RED's property. This is a free, non-commercial fan project, not affiliated with CD PROJEKT RED or Nexus Mods.
+

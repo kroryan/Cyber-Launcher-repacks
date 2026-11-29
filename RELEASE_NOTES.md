@@ -11,3 +11,5 @@ First alpha of Cyber Launcher Repacks.
 These builds were compiled locally on Windows. No GitHub Actions workflow is used. Execution testing on Linux/Steam Deck is pending.
 
 Steam Deck hardware/Proton compatibility is not yet validated. Nexus login/downloads, FOMOD, RAR/7z, automatic dependency resolution and REDmod deployment are not implemented. Builds are unsigned alpha builds. See README before use.
+
+Patch 0.1.1: Setup bundles and automatically selects both Windows and Linux runtimes. Credits/README/license documents are preserved separately from game files. Vortex collection metadata is excluded from the mod selector. Failed exports can be retried into a fresh sibling folder. CyberMP icon added at the user's request. 21 automated tests pass.

@@ -8,6 +8,8 @@ Research references: [Vortex](https://github.com/Nexus-Mods/Vortex) and [RipperM
 
 ## Official Cyberpunk artwork
 
+The application icon (`assets/app-icon.ico`, `assets/app-icon.png`) was copied at the user's request from their installed CyberMP launcher. It is attributed to CyberMP and is not covered by this project's GPL source license. The launcher is not affiliated with CyberMP.
+
 The following assets are official CD PROJEKT RED artwork, used for this unofficial, free, non-commercial fan tool. They are **not covered by the source code's GPL license**.
 
 - `assets/night-city.jpg`: https://cdn-l-cyberpunk.cdprojektred.com/cyberpunk2077/gameplay/Cyberpunk2077_High_speed_high_stakes-RGB@2x.jpg

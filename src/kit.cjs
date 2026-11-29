@@ -5,7 +5,12 @@ async function createKit({output,platforms,templates,...options}) {
   if(!Array.isArray(platforms)||!platforms.length||platforms.some(p=>!['windows','deck'].includes(p)))throw Error('Choose a target platform');
   for(const p of platforms)if(!templates[p]||!await core.exists(templates[p]))throw Error('Missing launcher runtime for '+p);
   const slug=String(options.name||'Night-City-Loadout').replace(/[^a-z0-9_-]/gi,'-').slice(0,70)||'Loadout';
-  const kit=path.join(output,slug);if(await core.exists(kit))throw Error('Output folder already exists. Choose another pack name.');
+  let kit=path.join(output,slug);
+  if(await core.exists(kit)) {
+    if(await core.exists(path.join(kit,'INCOMPLETE.txt'))&&!await core.exists(path.join(kit,'loadout.cpr'))) {
+      let retry=2;while(await core.exists(path.join(output,`${slug}-${retry}`)))retry++;kit=path.join(output,`${slug}-${retry}`);
+    }else throw Error('Output folder already exists. Choose another pack name.');
+  }
   await fs.mkdir(kit,{recursive:true});
   try {
     const manifest=await core.build({...options,output:path.join(kit,'loadout.cpr')});

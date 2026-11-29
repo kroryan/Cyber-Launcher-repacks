@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const {spawn}=require('node:child_process');
 const core=require('./core.cjs');
 const {createKit}=require('./kit.cjs');
+const {findRuntimes}=require('./runtimes.cjs');
 let win, busy=false;
 const smoke=process.argv.includes('--smoke');
 if(!smoke&&!app.requestSingleInstanceLock())app.quit();
@@ -36,10 +37,10 @@ handle('install',async({archive,game,language})=>{const es=language==='es';const
 handle('build',async(args)=>{
   const {output,platforms, ...options}=args;
   if(!Array.isArray(platforms)||!platforms.length||platforms.some(p=>!['windows','deck'].includes(p)))throw Error('Choose a target platform');
-  const templates={};
+  const templates=await findRuntimes({resources:process.resourcesPath,exe:app.getPath('exe'),portable:process.env.PORTABLE_EXECUTABLE_FILE,version:app.getVersion()});
   // Resolve all runtime templates before creating output, so a missing Deck runtime cannot produce a misleading complete kit.
   for(const platform of platforms) {
-    const local=platform==='windows'?process.env.PORTABLE_EXECUTABLE_FILE:path.join(path.dirname(process.env.PORTABLE_EXECUTABLE_FILE||app.getPath('exe')),'Cyber-Launcher-0.1.0-linux-x64.tar.gz');
+    const local=templates[platform];
     if(local&&await core.exists(local)) templates[platform]=local;
     else {
       const picked=await dialog.showOpenDialog(win,{title:platform==='windows'?'Select Cyber Launcher portable Windows EXE':'Select Cyber Launcher Linux x64 tar.gz (built on Windows)',properties:['openFile'],filters:[{name:'Cyber Launcher runtime',extensions:platform==='windows'?['exe']:['gz']}]});
@@ -59,7 +60,7 @@ handle('launch',async({game})=>{
 });
 handle('open',async({folder})=>{if(!path.isAbsolute(folder))throw Error('Absolute path required');const error=await shell.openPath(folder);if(error)throw Error(error);return true;});
 app.whenReady().then(async()=>{
-  win=new BrowserWindow({width:1320,height:900,minWidth:1000,minHeight:740,backgroundColor:'#080d13',show:true,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
+  win=new BrowserWindow({width:1320,height:900,minWidth:1000,minHeight:740,backgroundColor:'#080d13',icon:path.join(__dirname,'../assets/app-icon.png'),show:true,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.on('close',e=>{if(busy)e.preventDefault();});

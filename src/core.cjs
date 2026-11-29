@@ -9,6 +9,11 @@ const yauzl = require('yauzl');
 
 const STATE = '.cyber-launcher';
 const ROOTS = new Set(['archive','bin','r6','red4ext','engine','mods','v2077']);
+function documentation(p) {
+  relative(p);
+  if(ROOTS.has(p.split('/')[0].toLowerCase()))return false;
+  return /\.(md|markdown)$/i.test(p) || /(?:^|\/)(?:[^/]*(?:credits|readme|licen[cs]e|changelog|authors|thanks)[^/]*)(?:\.(txt|html?|pdf))?$/i.test(p);
+}
 const skip = p => /(^|\/)(__folder_managed_by_vortex|__vortex[^/]*|vortex\.[^/]*|desktop\.ini)$/i.test(p);
 async function exists(p) { try { await fs.access(p); return true; } catch { return false; } }
 async function json(p) { return JSON.parse(await fs.readFile(p, 'utf8')); }
@@ -84,7 +89,8 @@ async function scan(staging, game = '') {
   for (const e of await fs.readdir(staging, { withFileTypes: true })) {
     if (!e.isDirectory() || e.name.startsWith('__')) continue;
     const files = await walk(path.join(staging, e.name));
-    const unsupported = files.filter(f => { try { modPath(f.path); return false; } catch { return true; } }).map(f=>f.path);
+    if(/^collection_/i.test(e.name)&&files.every(f=>f.path==='collection.json'||documentation(f.path)))continue;
+    const unsupported = files.filter(f => { try { if(documentation(f.path))return false;modPath(f.path); return false; } catch { return true; } }).map(f=>f.path);
     mods.push({ id: e.name, name: e.name, bytes: files.reduce((n,f)=>n+f.bytes,0), count: files.length, deployed: deployment ? active.has(e.name) : null, unsupported });
   }
   return { mods: mods.sort((a,b)=>a.name.localeCompare(b.name)), hasDeployment: !!deployment };
@@ -97,10 +103,15 @@ async function build({staging, ids, output, name = 'Night City Loadout', game = 
     const deployment=await json(path.join(game,'vortex.deployment.json'));
     winners=new Map(deployment.files.map(f=>[(f.target ? f.target+'/' : '')+f.relPath.replaceAll('\\','/'),f.source]).map(([p,id])=>[p.toLowerCase(),id]));
   }
-  const all = new Map(); const mods = []; let bytes = 0;
+  const all = new Map(); const docs=[]; const mods = []; let bytes = 0;
   for (let index=0;index<ids.length;index++) {
     const id = ids[index]; if (path.basename(id) !== id || id === '.' || id === '..') throw Error('Invalid mod ID');
     const root = await safe(staging, id); let files = await walk(root);
+    for(const f of files.filter(f=>documentation(f.path))) {
+      const source=await safe(root,f.path);
+      docs.push({...f,mod:id,entry:`documentation/${index}/${f.path}`,source,sha256:await hash(source)});
+    }
+    files=files.filter(f=>!documentation(f.path));
     if(winners) files=files.filter(f=>winners.get(f.path.toLowerCase())===id);
     if (!files.length) throw Error('Empty mod: ' + id);
     for (const f of files) {
@@ -111,7 +122,7 @@ async function build({staging, ids, output, name = 'Night City Loadout', game = 
     }
     mods.push({id, name:id}); onProgress({phase:'hash', current:index+1,total:ids.length});
   }
-  const manifest = {format:'cyber-launcher', version:1, id:crypto.randomUUID(), name:String(name).slice(0,120), createdAt:new Date().toISOString(), bytes, mods, files:[...all.values()].map(({source,...f})=>f), notes:['Dependencies and game compatibility require validation before distribution.']};
+  const manifest = {format:'cyber-launcher', version:1, id:crypto.randomUUID(), name:String(name).slice(0,120), createdAt:new Date().toISOString(), bytes, mods, files:[...all.values()].map(({source,...f})=>f), documentation:docs.map(({source,...f})=>f), notes:['Dependencies and game compatibility require validation before distribution.']};
   await fs.mkdir(path.dirname(output), {recursive:true});
   if (await exists(output)) throw Error('Output already exists');
   const temporary = output + '.partial';
@@ -119,6 +130,7 @@ async function build({staging, ids, output, name = 'Night City Loadout', game = 
   const writing = pipeline(zip.outputStream, nativeFs.createWriteStream(temporary, {flags:'wx'}));
   zip.addBuffer(Buffer.from(JSON.stringify(manifest)), 'manifest.json');
   for (const f of all.values()) zip.addFile(f.source, 'payload/' + f.path);
+  for (const f of docs) zip.addFile(f.source,f.entry);
   zip.end();
   try { await writing; await fs.rename(temporary, output); } catch(e) { await fs.rm(temporary,{force:true}); throw e; }
   return manifest;
@@ -158,7 +170,15 @@ async function validate(root) {
     const file=await safe(path.join(root,'payload'),f.path);
     if((await fs.stat(file)).size!==f.bytes || await hash(file)!==f.sha256) throw Error('Checksum mismatch: '+f.path); bytes+=f.bytes;
   }
-  if(bytes!==m.bytes) throw Error('Invalid pack size'); return m;
+  if(bytes!==m.bytes) throw Error('Invalid pack size');
+  const docPaths=new Set();
+  for(const f of m.documentation||[]) {
+    relative(f.entry);
+    if(!f.entry.startsWith('documentation/')||docPaths.has(f.entry.toLowerCase())||!mods.has(f.mod)||!/^[a-f0-9]{64}$/.test(f.sha256))throw Error('Invalid documentation record');
+    docPaths.add(f.entry.toLowerCase());const file=await safe(root,f.entry);
+    if((await fs.stat(file)).size!==f.bytes||await hash(file)!==f.sha256)throw Error('Documentation checksum mismatch: '+f.path);
+  }
+  return m;
 }
 async function withPack(archive,action) {
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'cyber-pack-'));
